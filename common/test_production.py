@@ -28,7 +28,7 @@ print(json.dumps(dict(debug=s.DEBUG, hosts=s.ALLOWED_HOSTS,
         self.assertIn('https://food-rescue-fe.vercel.app', settings['cors'])
         self.assertIn('https://food-rescue-fe.vercel.app', settings['csrf'])
         self.assertTrue(settings['secure'])
-        self.assertEqual(settings['same_site'], 'Lax')
+        self.assertEqual(settings['same_site'], 'None')
 
     def test_wsgi_defaults_to_public_runtime(self):
         environment = dict(os.environ)
