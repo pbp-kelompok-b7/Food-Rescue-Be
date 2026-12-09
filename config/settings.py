@@ -108,9 +108,8 @@ GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = "Lax"
-CSRF_COOKIE_SAMESITE = "Lax"
-
+SESSION_COOKIE_SAMESITE = "None" if not DEBUG else "Lax"
+CSRF_COOKIE_SAMESITE = "None" if not DEBUG else "Lax"
 # Operational defaults for contract section 10, overridable per deployment.
 CONTRACT_THROTTLE_RATES = {
     "login": env("THROTTLE_LOGIN", default="10/min"),
