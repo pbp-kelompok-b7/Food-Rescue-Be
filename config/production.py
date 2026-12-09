@@ -12,5 +12,5 @@ CSRF_TRUSTED_ORIGINS = list(dict.fromkeys([*CSRF_TRUSTED_ORIGINS, PUBLIC_WEB_ORI
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 # Vercel forwards /api to PWS, so these stay first-party, secure cookies.
-SESSION_COOKIE_SAMESITE = 'Lax'
-CSRF_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SAMESITE = 'None'
+CSRF_COOKIE_SAMESITE = 'None'
