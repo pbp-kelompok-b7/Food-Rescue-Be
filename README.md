@@ -273,73 +273,130 @@ https://chatgpt.com/s/cx_6ae4cc36e0f48191b2f6a3111eb44966
 
 #### Overview
 
-[Isi alat/model AI yang digunakan dan bantuan yang diterima dalam pengerjaan Pickup & Fulfillment. Jika tidak menggunakan AI, nyatakan di sini.]
+Untuk bagian backend, saya menggunakan bantuan Claude, sedangkan untuk bagian frontend kebanyakan dibantu dengan penggunaan Codex. Penggunaan AI meliputi:
+
+Backend:
+1. Pemahaman cara implementasi API sesuai contract.
+2. Membantu pembuatan dan penyesuaian unit test.
+3. Melakukan review terhadap implementasi kode dan cakupannya untuk memastikan kesesuaian dengan acceptance criteria setiap issue.
+
+Frontend:
+1. Mengganti placeholder dengan implementasi antarmuka yang sesuai design figma.
+2. Membantu pembuatan dan penyesuaian unit test.
+3. Membuat data fixture untuk mendukung pengujian alur modul secara lokal (localhost).
+3. Melakukan review terhadap implementasi kode dan cakupannya untuk memastikan kesesuaian dengan acceptance criteria setiap issue.
 
 #### Strategi Prompting
 
-[Isi cara menyusun prompt dan konteks yang diberikan kepada AI.]
+Dalam melakukan prompting saya memberikan referensi API contract, issue yang ingin dikerjakan, referensi kode per file yang ingin dilanjutkan/direview implementasinya, dan design figma. Setelah kode digenerate, saya melakukan review terhadap kode tersebut, melakukan tes untuk kesesuaian body request dan respone pada DevTools secara manual, dan meminta AI untuk melakukan penyesuaian ulang.
 
 #### Keterbatasan AI
 
-[Isi keterbatasan atau kesalahan hasil AI yang ditemukan selama pengerjaan.]
+Beberapa kesalahan yang ditemukan pada hasil AI selama pengerjaan:
+
+1. AI menghasilkan beberapa unit test yang tidak sepenuhnya sesuai dengan cakupan API contract 7.5.2–7.5.4 serta menguji kasus yang redundan.
+2. AI sempat memberikan rekomendasi yang tidak konsisten terkait HTTP status code untuk receiver yang mencoba melakukan PATCH pickup. AI awalnya menyarankan penggunaan 404 yang seharusnya 403, sesuai dengan API contract.
 
 #### Perbaikan Manual
 
-[Isi pemeriksaan dan perbaikan yang dilakukan sendiri terhadap hasil AI.]
+- Meninjau kembali API contract dan acceptance criteria pada setiap issue sebagai acuan untuk memvalidasi hasil implementasi AI.
+- Memeriksa cakupan unit test, mengidentifikasi pengujian yang tidak sesuai atau redundan, serta menyesuaikannya dengan kebutuhan pengujian pada API contract.
+- Memverifikasi HTTP status code, request body, dan response API berdasarkan API contract melalui pengujian manual menggunakan DevTools.
+- Meninjau kembali implementasi frontend dengan membandingkan hasil antarmuka terhadap desain Figma dan memastikan alur interaksi sesuai dengan kebutuhan modul.
+- Memeriksa kembali hasil perubahan kode dan meminta AI melakukan revisi apabila ditemukan ketidaksesuaian.
 
 Referensi log chat:
 
 ```text
-[LINK_CHAT_NABILA_1]
-[LINK_CHAT_NABILA_2]
+https://claude.ai/share/1caafc92-f403-4caf-bb1e-af1dbe1b1a68
+https://claude.ai/share/ae9c7e8e-9eb5-4618-995c-9281c452a3e7
+https://claude.ai/share/360a034b-55a0-45a0-b648-8be1e31bf322
+
+https://chatgpt.com/s/cx_6ae5d8086fc08191b08c4274df0dd011
+https://chatgpt.com/s/cx_6ae5d858b30881918cd8eb1f1e6c813b
 ```
 
 ### Evan Andrian — 2506539082
 
 #### Overview
 
-[Isi alat/model AI yang digunakan dan bantuan yang diterima dalam pengerjaan Match/Reservation. Jika tidak menggunakan AI, nyatakan di sini.]
+Dalam pengerjaan modul Match/Reservation (backend dan frontend), saya menggunakan bantuan AI (Kiro, model Claude) sebagai alat pendukung.
+
+Backend (Django REST Framework) — app `reservations`:
+- Serializer dan view untuk alur reservation: pembuatan claim dari listing dan offer dari request, revise quantity oleh submitter, accept atomik dengan snapshot terms dan alokasi stok, reject dan cancel dengan pelepasan alokasi, serta moderasi admin.
+- Aturan sesuai API contract Revisi 2 (§5, §7.4): penolakan unknown/read-only field (400), kode `page_not_found` untuk halaman di luar rentang, 403 untuk non-approver, dan pembekuan `resource_deadline` dari listing yang terkunci saat acceptance.
+- Pembuatan dan penyempurnaan test case untuk kasus-kasus di atas.
+
+Frontend (React + TypeScript + React Router):
+- Halaman ClaimForm (claim listing), OfferForm (offer request), ReservationInbox (daftar reservation), dan ReservationDetail (detail + kontak pihak lawan).
+- Service `reservations.ts` bertipe (model Reservation/Terms/Contact) dengan bootstrap CSRF untuk request mutasi, hook data (`useReservation`, `useRequest`), validasi form sisi klien, dan pemetaan pesan error sesuai §7.4 dan §9.
+- Penggantian halaman placeholder `ModulePage` menjadi halaman nyata pada route terkait.
 
 #### Strategi Prompting
 
-[Isi cara menyusun prompt dan konteks yang diberikan kepada AI.]
+Prompt disusun iteratif dan berbasis konteks nyata, bukan permintaan generik:
+- Memberi konteks konkret dengan membuka file terkait (serializer, view, komponen) agar AI membaca kode yang sebenarnya sebelum mengusulkan perubahan, serta menempelkan output error dan log terminal apa adanya.
+- Meminta diagnosis sebab-akibat lebih dulu sebelum meminta perbaikan, agar solusi mengarah ke akar masalah, bukan tambalan.
+- Meminta AI mengikuti pola yang sudah ada di proyek agar konsisten dengan konvensi kode, struktur service, dan token design system.
+- Membatasi scope tiap langkah (satu fitur atau satu bug per interaksi) dan meminta verifikasi (test, typecheck, build) sebelum menyatakan selesai.
+- Untuk operasi berisiko (revert commit, push, menghapus volume Docker), meminta opsi dan konfirmasi terlebih dahulu sebelum dieksekusi.
 
 #### Keterbatasan AI
 
-[Isi keterbatasan atau kesalahan hasil AI yang ditemukan selama pengerjaan.]
+Keterbatasan dan kesalahan hasil AI yang ditemukan selama pengerjaan:
+- Saat verifikasi, AI sempat menebak endpoint yang salah (`/api/v1/session/`) padahal yang benar adalah `/api/v1/auth/session/`, sehingga sempat menyimpulkan 404 sebelum memeriksa `urls.py`.
+- Keluaran kode AI tetap perlu diperiksa terhadap API contract; AI dapat mengusulkan perubahan yang perlu dikoreksi agar sesuai spesifikasi (misalnya perilaku unknown-field dan kode error).
 
 #### Perbaikan Manual
 
-[Isi pemeriksaan dan perbaikan yang dilakukan sendiri terhadap hasil AI.]
+Pemeriksaan dan perbaikan yang dilakukan sendiri terhadap hasil AI:
+- Meninjau setiap perubahan serializer/view terhadap API contract Revisi 2 dan menjalankan `manage.py check`, `makemigrations --check --dry-run`, serta `manage.py test` sebelum menerima hasil.
+- Memverifikasi frontend dengan `npm run lint`, `npm run typecheck`, `npm test`, dan `npm run build`; memastikan route placeholder diganti dengan halaman yang benar.
+- Mengonfirmasi secara manual bahwa commit tidak menyertakan file sensitif (`.env`) dan hanya berisi file fitur sebelum push.
 
 Referensi log chat:
+https://drive.google.com/drive/folders/1U2TPVhRuXjYb0w1HNA5fqi_GmIZB9Tnd?usp=drive_link
 
-```text
-[LINK_CHAT_EVAN_1]
-[LINK_CHAT_EVAN_2]
-```
+
 
 ### Kaysan Navid Musyaffa — 2506625470
 
 #### Overview
 
-[Isi alat/model AI yang digunakan dan bantuan yang diterima dalam pengerjaan Request Board. Jika tidak menggunakan AI, nyatakan di sini.]
+Dalam proses pengerjaan Request Board, saya menggunakan bantuan Codex sebagai alat pendukung.
+
+- Memberikan Technical Design & API Contract, dokumen alur modul, Figma, dan issue GitHub agar AI memahami fitur yang perlu dikerjakan.
+
+- Membantu saya dalam mengerjakan fitur browse, filter, detail, dan histori request; dilanjutkan create/edit, kemudian close dan delete/archive. Implementasi mencakup validasi, pembatasan akses, perhitungan quantity, serta perlindungan riwayat reservation dan pickup pada Request Board
+
+- Membantu saya dalam implementasi halaman supply saya beserta alur close dan delete/archive pada Supply Listing.
+
+- Membantu saya dalam mengerjakan validasi kontrak, otorisasi, privasi, audit atomik, dan throttling, kemudian expiry serta konsistensi quantity lintas listing, request, reservation, dan pickup pada Shared Fundation
+
+- Membandingkan tampilan dengan Figma untuk bagian frontend dan debugging.
 
 #### Strategi Prompting
 
-[Isi cara menyusun prompt dan konteks yang diberikan kepada AI.]
+- Memberikan issue dan dokumen acuan yang spesifik untuk setiap pekerjaan.
+- Menyertakan file terkait, pesan error terminal, dan screenshot untuk menjelaskan masalah.
+- Meminta implementasi mengikuti kontrak API dan struktur proyek yang sudah ada.
+- Meminta penjelasan alur CRUD dan setiap potongan kode untuk membantu memahami implementasi.
+- Meminta pengujian ulang dan pemeriksaan kesesuaian terhadap spesifikasi sebelum menerima hasil.
 
 #### Keterbatasan AI
 
-[Isi keterbatasan atau kesalahan hasil AI yang ditemukan selama pengerjaan.]
+- Tampilan awal frontend belum sepenuhnya sesuai Figma, sehingga perlu koreksi berdasarkan perbandingan langsung.
+- AI sempat menambahkan field di luar kontrak dan memisahkan logika ke file tambahan yang tidak saya inginkan.
+- AI sempat mengubah dokumentasi di luar permintaan.
+- Pernyataan bahwa implementasi selesai masih perlu diverifikasi melalui pengujian dan pemeriksaan dependensi.
+- Audit ulang menemukan validasi offset waktu dan status setelah expiry yang perlu diperbaiki.
 
 #### Perbaikan Manual
 
-[Isi pemeriksaan dan perbaikan yang dilakukan sendiri terhadap hasil AI.]
+- Membandingkan hasil antarmuka dengan Figma dan menunjukkan bagian yang perlu direvisi.
+- Meninjau scope berdasarkan issue dan kontrak, lalu meminta penghapusan tambahan yang tidak diperlukan.
+- Meminta penyederhanaan struktur Request Board agar mengikuti struktur app yang sudah tersedia.
+- Meninjau perubahan sebelum melakukan commit dan push secara manual.
 
 Referensi log chat:
-
-```text
-[LINK_CHAT_KAYSAN_1]
-[LINK_CHAT_KAYSAN_2]
-```
+https://drive.google.com/file/d/106HyqLFh_2XZQBuqvJrVyjOJsB36AVOr/view?usp=sharing
