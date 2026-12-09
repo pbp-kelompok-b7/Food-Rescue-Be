@@ -68,7 +68,7 @@ class ResourceRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = ResourceRequest
         fields = (
-            "id", "created_at", "updated_at", "version", "image", "resource_type", "category",
+            "id", "created_at", "updated_at", "version", "title", "description", "image", "resource_type", "category",
             "intended_use", "quantity_needed", "unit", "location", "donate_only",
             "max_unit_price", "valid_until", "owner", "status", "quantity_remaining",
             "quantity_allocated", "quantity_fulfilled", "archived_at",
@@ -120,6 +120,9 @@ class RequestLocationSerializer(StrictObjectSerializer):
 
 
 class RequestWriteSerializer(StrictObjectSerializer):
+    # Optional for existing clients; new clients can author request metadata.
+    title = LocationTextField(max_length=160, required=False)
+    description = LocationTextField(required=False, allow_blank=True)
     image = PhotoField()
     resource_type = serializers.ChoiceField(choices=ResourceType.values)
     category = serializers.ChoiceField(choices=tuple(CATEGORY_RESOURCE_TYPES))

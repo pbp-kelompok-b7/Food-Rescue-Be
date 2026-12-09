@@ -1,6 +1,13 @@
-name: Django CI and PWS Deploy
+name: Django CI and Manual PWS Deploy
 
 on:
+  workflow_dispatch:
+    inputs:
+      deploy_to_pws:
+        description: Deploy main to PWS after tests pass
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main]
   pull_request:
@@ -47,7 +54,7 @@ jobs:
 
   deploy:
     needs: ci
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_to_pws && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency:
       group: pws-deploy

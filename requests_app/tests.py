@@ -270,7 +270,7 @@ class RequestReadTests(TestCase):
 
     def test_contract_fields_never_expose_contacts_or_internal_creator(self):
         source = self.make_request()
-        expected = {"image", "id", "created_at", "updated_at", "version", "resource_type", "category", "intended_use",
+        expected = {"title", "description", "image", "id", "created_at", "updated_at", "version", "resource_type", "category", "intended_use",
                     "quantity_needed", "unit", "location", "donate_only", "max_unit_price", "valid_until",
                     "owner", "status", "quantity_remaining", "quantity_allocated", "quantity_fulfilled", "archived_at"}
         for user in (None, self.owner, self.admin):
@@ -364,10 +364,34 @@ class RequestWriteTests(TestCase):
             with self.subTest(missing=field):
                 self.assertEqual(self.post(body).status_code, 400)
         for field in ("owner", "owner_id", "created_by", "status", "version", "quantity_remaining",
-                      "quantity_allocated", "quantity_fulfilled", "archived_at", "unexpected", "title"):
+                      "quantity_allocated", "quantity_fulfilled", "archived_at", "unexpected"):
             with self.subTest(field=field):
                 self.assertEqual(self.post({**self.body, field: 1}).status_code, 400)
         self.assertEqual(ResourceRequest.objects.count(), 0)
+
+    def test_request_metadata_round_trip_and_partial_update(self):
+        response = self.post({**self.body, "title": "Ampas kopi untuk kebun",
+                              "description": "Dibutuhkan untuk kompos komunitas."})
+        self.assertEqual(response.status_code, 201, response.data)
+        data = response.data["data"]
+        self.assertEqual(data["title"], "Ampas kopi untuk kebun")
+        self.assertEqual(data["description"], "Dibutuhkan untuk kompos komunitas.")
+        detail_url = f"{self.url}{data['id']}/"
+        response = self.client.patch(detail_url, {"title": "Judul diperbarui", "description": ""}, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["data"]["title"], "Judul diperbarui")
+        self.assertEqual(response.data["data"]["description"], "")
+        response = self.client.get(detail_url)
+        self.assertEqual(response.data["data"]["title"], "Judul diperbarui")
+        response = self.client.get(self.url)
+        self.assertEqual(response.data["data"]["results"][0]["title"], "Judul diperbarui")
+
+    def test_request_metadata_rejects_blank_title_and_non_text(self):
+        for fields in ({"title": " "}, {"title": "x" * 161}, {"title": 1},
+                       {"title": None}, {"description": {}}, {"description": None}):
+            with self.subTest(fields=fields):
+                response = self.post({**self.body, **fields})
+                self.assertEqual(response.status_code, 400, response.data)
 
     def test_invalid_json_shapes_and_malformed_json(self):
         for body in ([], [self.body], "hello", 1, None):
