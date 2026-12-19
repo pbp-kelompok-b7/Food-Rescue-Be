@@ -358,6 +358,46 @@ class GoogleSignInTests(TestCase):
         self.assertEqual(response.data["data"]["user"]["id"], user_id)
         self.assertEqual(User.objects.count(), 1)
 
+    def test_native_google_login_behind_tls_terminating_proxy(self):
+        from config import production
+
+        host = production.PUBLIC_API_HOST
+        origin = f"https://{host}"
+        with override_settings(
+            ALLOWED_HOSTS=[host],
+            CSRF_TRUSTED_ORIGINS=production.CSRF_TRUSTED_ORIGINS,
+        ):
+            # Flutter sends the public HTTPS origin. PWS forwards HTTP to Django.
+            bootstrap = self.client.get("/api/v1/auth/csrf/", HTTP_HOST=host)
+            token = bootstrap.json()["data"]["csrf_token"]
+            response = self.client.post(
+                "/api/v1/auth/google/", {"credential": "google-id-token"},
+                format="json", HTTP_HOST=host, HTTP_ORIGIN=origin,
+                HTTP_X_CSRFTOKEN=token,
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.json()["data"]["authenticated"])
+            self.assertIn("sessionid", self.client.cookies)
+
+            # Trusting the public origin must not bypass token or origin checks.
+            rotated_token = self.client.get(
+                "/api/v1/auth/csrf/", HTTP_HOST=host,
+            ).json()["data"]["csrf_token"]
+            for request_origin, request_token in (
+                (origin, "incorrect"),
+                ("https://untrusted.example", rotated_token),
+            ):
+                with self.subTest(origin=request_origin):
+                    self.verify.reset_mock()
+                    rejected = self.client.post(
+                        "/api/v1/auth/google/", {"credential": "google-id-token"},
+                        format="json", HTTP_HOST=host, HTTP_ORIGIN=request_origin,
+                        HTTP_X_CSRFTOKEN=request_token,
+                    )
+                    self.assertEqual(rejected.status_code, 403)
+                    self.assertEqual(rejected.json()["errors"][0]["code"], "csrf_failed")
+                    self.verify.assert_not_called()
+
     def test_missing_or_wrong_csrf_rejected_before_google_verification(self):
         for token in (None, "incorrect"):
             kwargs = {} if token is None else {"HTTP_X_CSRFTOKEN": token}

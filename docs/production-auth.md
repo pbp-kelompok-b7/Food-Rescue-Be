@@ -12,6 +12,11 @@ Other deployments can set `PUBLIC_API_HOST` and `PUBLIC_WEB_ORIGIN`. Additional
 allowed hosts/CORS/CSRF origins can still be supplied using the existing lists.
 If explicitly setting `DJANGO_SETTINGS_MODULE` on PWS, use `config.production`.
 
+Native Flutter clients send `Origin: https://<PUBLIC_API_HOST>` together with
+the CSRF cookie and `X-CSRFToken`. Production trusts this exact API origin so
+CSRF checks work when PWS terminates HTTPS and forwards HTTP to Django.
+The CSRF cookie and token are still required; unrelated origins stay rejected.
+
 Vercel uses `VITE_API_BASE_URL=/api/v1` for production. The repository's
 `vercel.json` forwards `/api/*` to the PWS backend, including uploaded photos.
 Session/CSRF cookies are therefore first-party to the frontend and keep

@@ -27,6 +27,7 @@ print(json.dumps(dict(debug=s.DEBUG, hosts=s.ALLOWED_HOSTS,
         self.assertIn('fiqhi-deski-food-rescue.pws.cs.ui.ac.id', settings['hosts'])
         self.assertIn('https://food-rescue-fe.vercel.app', settings['cors'])
         self.assertIn('https://food-rescue-fe.vercel.app', settings['csrf'])
+        self.assertIn('https://fiqhi-deski-food-rescue.pws.cs.ui.ac.id', settings['csrf'])
         self.assertTrue(settings['secure'])
         self.assertEqual(settings['same_site'], 'None')
 
